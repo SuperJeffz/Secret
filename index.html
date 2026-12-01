@@ -160,6 +160,11 @@ textarea.inp{resize:none}
 .phprev{width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block}
 .phwrap{position:relative;margin-bottom:12px}
 .phdel{position:absolute;top:8px;right:8px;width:30px;height:30px;background:rgba(0,0,0,.6);border:none;border-radius:99px;color:#fff;font-size:14px;cursor:pointer}
+.card.fb{box-shadow:0 0 0 2px #f59e0b,0 1px 4px rgba(0,0,0,.06)}
+.fbrow{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:13px;background:#f5f5f0;font-size:14px;font-weight:700;color:#666;cursor:pointer}
+.fbrow.on{background:#fffbeb;color:#92400e}
+.fbbox{width:24px;height:24px;border-radius:7px;border:2px solid #ccc;background:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0}
+.fbrow.on .fbbox{background:#f59e0b;border-color:#f59e0b}
 .divider{height:1px;background:#f0f0eb;margin:4px 0 14px}
 .hidden{display:none!important}
 </style>
@@ -499,7 +504,9 @@ function tcard(t,bl,bc,ns){
   if(s&&e&&e>s) pr=Math.round(Math.min(Math.max((now-s)/(e-s),0),1)*100);
   const advAct=ns==='sched'?`openSched('${t.id}')`:`adv('${t.id}','${ns}')`;
   const hasScript=t.script&&t.script.trim().length>0;
-  return `<div class="card" onclick="openEditTask('${t.id}')">
+  const isDraft=t.stage==='draft';
+  const fbRow=isDraft?`<div class="fbrow${t.feedback?' on':''}" onclick="event.stopPropagation();toggleFeedback('${t.id}')"><span class="fbbox">${t.feedback?'✓':''}</span><span>ฟีดแบคแล้ว รอแก้ไข</span></div>`:'';
+  return `<div class="card${isDraft&&t.feedback?' fb':''}" onclick="openEditTask('${t.id}')">
     ${t.photo?`<img class="cphoto" src="${t.photo}">`:''}
     <div class="crow">
       <div style="flex:1">
@@ -512,6 +519,7 @@ function tcard(t,bl,bc,ns){
         ${(s||e)?`<div class="drow"><span>${s?fS(t.startDate):''} ${s&&e?'→':''} ${e?fS(t.endDate):''}</span>${dl!==null?`<span class="dl" style="color:${dc}">${ov?'เกิน '+Math.abs(dl)+' วัน':dl===0?'วันนี้!':'อีก '+dl+' วัน'}</span>`:''}</div>${s&&e?`<div class="prog"><div class="progf" style="width:${pr}%;background:${ov?'#ef4444':dl<=2?'#f59e0b':'#111'}"></div></div>`:''}`:''}
       </div>
     </div>
+    ${fbRow}
     <div style="display:flex;gap:8px">
       ${hasScript?`<button style="padding:14px 16px;border:none;border-radius:13px;background:#eff6ff;color:#2563eb;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0" onclick="event.stopPropagation();openScript('${t.id}')">📄 สคริปต์</button>`:''}
       <button class="adv" style="background:${bc}" onclick="event.stopPropagation();${advAct}">${bl}</button>
@@ -705,7 +713,12 @@ function delTaskSheet(){
 }
 
 function adv(id,stage){
-  window.tasks=window.tasks.map(t=>t.id===id?{...t,stage}:t);
+  window.tasks=window.tasks.map(t=>t.id===id?{...t,stage,feedback:false}:t);
+  window.scheduleSave&&window.scheduleSave(); render();
+}
+
+function toggleFeedback(id){
+  window.tasks=window.tasks.map(t=>t.id===id?{...t,feedback:!t.feedback}:t);
   window.scheduleSave&&window.scheduleSave(); render();
 }
 
