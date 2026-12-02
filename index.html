@@ -179,7 +179,6 @@ textarea.inp{resize:none}
     <div class="hrow" id="hstats"></div>
     <button id="fab" onclick="onFab()">＋</button>
   </div>
-  <div id="pipe"><div id="pipe-inner"></div></div>
   <div id="content"></div>
   <nav id="nav"></nav>
 </div>
@@ -192,6 +191,9 @@ textarea.inp{resize:none}
     <div class="shb">
       <label class="lbl">ชื่องาน *</label>
       <input class="inp" id="t-text" placeholder="เช่น รีวิวครีมบำรุงผิว">
+      <label class="lbl">แบรนด์ / ลูกค้า</label>
+      <input class="inp" id="t-brand" placeholder="เช่น ชื่อแบรนด์" list="brand-list" autocomplete="off">
+      <datalist id="brand-list"></datalist>
       
       <div id="t-stage-section" class="hidden">
         <label class="lbl">สถานะงาน</label>
@@ -255,6 +257,8 @@ textarea.inp{resize:none}
     <div class="shb">
       <label class="lbl">ชื่อนัดหมาย *</label>
       <input class="inp" id="e-title" placeholder="เช่น ส่งงาน, ประชุม">
+      <label class="lbl">แบรนด์ / ลูกค้า</label>
+      <input class="inp" id="e-brand" placeholder="เช่น ชื่อแบรนด์" list="brand-list" autocomplete="off">
       <div class="r2">
         <div><label class="lbl">วันที่ *</label><input class="inp" id="e-date" type="date"></div>
         <div><label class="lbl">เวลา</label><input class="inp" id="e-time" type="time"></div>
@@ -400,7 +404,7 @@ window.uploadToSupabase = async function(fileBlob){
 
 const PC={high:'#ef4444',medium:'#f59e0b',low:'#10b981'};
 const PL={high:'🔴 ด่วน',medium:'🟡 ปกติ',low:'🟢 ไม่เร่ง'};
-let curTab=0, selPri='medium', selStage='todo', schedId=null, editTId=null, editEId=null, photoFile=null, photoUrl=null, slipFile=null, slipUrl=null;
+let curTab=5, selPri='medium', selStage='todo', schedId=null, editTId=null, editEId=null, photoFile=null, photoUrl=null, slipFile=null, slipUrl=null;
 
 const pad=n=>String(n).padStart(2,'0');
 const toISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -429,6 +433,10 @@ function render(){
   const totA=dn.reduce((s,e)=>s+(parseFloat(e.price)||0),0);
   const totP=dn.filter(e=>e.paid).reduce((s,e)=>s+(parseFloat(e.price)||0),0);
   const totW=totA-totP;
+  const tdy=today();
+  const urgent=[...todos,...drafts].filter(t=>t.endDate&&t.endDate<=tdy).length+up.filter(e=>e.date<=tdy).length;
+  const bl=document.getElementById('brand-list');
+  if(bl) bl.innerHTML=[...new Set([...T,...E].map(x=>x.brand).filter(Boolean))].map(b=>`<option value="${esc(b)}">`).join('');
 
   document.getElementById('hstats').innerHTML=
     `<span class="sbadge" id="sbadge" style="background:#333;color:#888">🔄</span>`+
@@ -438,33 +446,30 @@ function render(){
     (totW>0?`<span class="hstat money">💰 ${totW.toLocaleString('th-TH')} ฿</span>`:'');
   if(window.setBadge) window.setBadge('synced');
 
-  const pipes=[{l:'งาน',n:todos.length,c:'#888',t:0},null,{l:'ดราฟ',n:drafts.length,c:'#f59e0b',t:1},null,{l:'รอโพส',n:posts.length,c:'#60a5fa',t:2},null,{l:'นัดหมาย',n:up.length,c:'#a78bfa',t:3}];
-  document.getElementById('pipe-inner').innerHTML=pipes.map(p=>p===null?`<span style="color:#333;font-size:13px">›</span>`:`<button class="pp" style="background:${curTab===p.t?p.c:p.c+'28'};color:${curTab===p.t?'#fff':p.c}" onclick="setTab(${p.t})">${p.l}${p.n?' '+p.n:''}</button>`).join('');
-  document.getElementById('pipe').style.display=curTab>=4?'none':'';
 
-  const navs=[{i:'📋',l:'งาน',n:todos.length,c:'#6b7280'},{i:'✏️',l:'ดราฟ',n:drafts.length,c:'#f59e0b'},{i:'📤',l:'รอโพส',n:posts.length,c:'#3b82f6'},{i:'📅',l:'นัดหมาย',n:up.length,c:'#8b5cf6'},{i:'✅',l:'เสร็จแล้ว',n:dn.length,c:'#10b981'}];
-  document.getElementById('nav').innerHTML=navs.map((v,i)=>`<button class="nb" onclick="setTab(${i})"><span class="ni" style="opacity:${curTab===i?1:.3}">${v.i}</span><span class="nl" style="color:${curTab===i?'#111':'#aaa'};font-weight:${curTab===i?800:500}">${v.l}</span>${v.n?`<span class="nd" style="background:${v.c}">${v.n}</span>`:''}</button>`).join('');
+  const navs=[{t:5,i:'🏠',l:'วันนี้',n:urgent,c:'#ef4444'},{t:0,i:'📋',l:'งาน',n:todos.length,c:'#6b7280'},{t:1,i:'✏️',l:'ดราฟ',n:drafts.length,c:'#f59e0b'},{t:2,i:'📤',l:'รอโพส',n:posts.length,c:'#3b82f6'},{t:3,i:'📅',l:'นัดหมาย',n:up.length,c:'#8b5cf6'},{t:4,i:'✅',l:'เสร็จแล้ว',n:dn.length,c:'#10b981'}];
+  document.getElementById('nav').innerHTML=navs.map((v,i)=>`<button class="nb" onclick="setTab(${v.t})"><span class="ni" style="opacity:${curTab===v.t?1:.3}">${v.i}</span><span class="nl" style="color:${curTab===v.t?'#111':'#aaa'};font-weight:${curTab===v.t?800:500}">${v.l}</span>${v.n?`<span class="nd" style="background:${v.c}">${v.n}</span>`:''}</button>`).join('');
 
   let h='';
   if(curTab===0){
     if(!todos.length) h=emp('✨','ยังไม่มีงาน','กดปุ่ม ＋ ด้านบน');
     todos.forEach(t=>{ h+=tcard(t,'✅ เสร็จ → ส่งดราฟ','#111','draft'); });
   } else if(curTab===1){
-    h+=`<div class="ibox" style="background:#fffbeb;border-color:#fde68a"><span style="font-size:20px">✏️</span><p style="font-size:13px;color:#92400e;line-height:1.7">งานที่ส่งดราฟแล้ว รอลูกค้าตรวจสอบ</p></div>`;
     if(!drafts.length) h+=emp('📨','ยังไม่มีงาน','กด "เสร็จ" ในหน้างานทั้งหมด');
     drafts.forEach(t=>{ h+=tcard(t,'✅ แก้ไขเสร็จ → รอโพส','#d97706','post'); });
   } else if(curTab===2){
-    h+=`<div class="ibox" style="background:#eff6ff;border-color:#bfdbfe"><span style="font-size:20px">📅</span><p style="font-size:13px;color:#1e40af;line-height:1.7">กด "นัดวันโพส" เพื่อเลือกวัน-เวลา</p></div>`;
     if(!posts.length) h+=emp('📤','ยังไม่มีงาน','กด "แก้ไขเสร็จ" ในหน้าส่งดราฟ');
     posts.forEach(t=>{ h+=tcard(t,'📅 นัดวันโพส → นัดหมาย','#2563eb','sched'); });
   } else if(curTab===3){
     if(!up.length) h=emp('📅','ยังไม่มีนัดหมาย','กดปุ่ม ＋ ด้านบน');
     up.forEach(ev=>{ h+=ecard(ev); });
+  } else if(curTab===5){
+    h+=todayView(T,E);
   } else {
     h+=doneView(dn);
   }
   document.getElementById('content').innerHTML=h;
-  document.getElementById('fab').style.display=curTab>=4?'none':'';
+  document.getElementById('fab').style.display=curTab===4?'none':'';
 }
 
 
@@ -473,7 +478,7 @@ function doneView(dn){
   if(!dn.length) return emp('🏆','ยังไม่มีงานที่เสร็จ','กด "ทำเสร็จ?" ในนัดหมาย');
   const sum=a=>a.reduce((t,e)=>t+(parseFloat(e.price)||0),0);
   const baht=v=>v.toLocaleString('th-TH');
-  const mkey=e=>(e.date||'').slice(0,7);
+  const mkey=e=>(doneDate(e)||'').slice(0,7);
   const mlabel=m=>new Date(m+'-01T00:00:00').toLocaleDateString('th-TH',{month:'short',year:'numeric'});
   const months=[...new Set(dn.map(mkey).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
   const unpaidAll=dn.filter(e=>!e.paid);
@@ -505,6 +510,9 @@ function doneView(dn){
 
   if(sel==='unpaid'){
     h+=`<div class="statb"><div class="stati"><div class="statl">ยอดค้างรับทั้งหมด (${unpaidAll.length} รายการ)</div><div class="statv" style="color:#f59e0b">${baht(sum(unpaidAll))} <span style="font-size:11px;font-weight:400">฿</span></div></div></div>`;
+    const byBrand={}; unpaidAll.forEach(e=>{const k=e.brand||'ไม่ระบุแบรนด์'; byBrand[k]=(byBrand[k]||0)+(parseFloat(e.price)||0);});
+    const brandRows=Object.entries(byBrand).sort((a,b)=>b[1]-a[1]);
+    h+=`<div class="dnh"><b>🏷️ ค้างรับแยกตามแบรนด์</b></div><div style="background:#fff;border-radius:16px;padding:4px 16px;margin-bottom:6px">${brandRows.map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f0f0eb;font-size:14px"><span style="font-weight:700">${esc(k)}</span><span style="color:#f59e0b;font-weight:800">${baht(v)} ฿</span></div>`).join('')}</div>`;
     months.forEach(m=>{
       const arr=unpaidAll.filter(e=>mkey(e)===m);
       if(arr.length) h+=sec('📅 '+mlabel(m),arr);
@@ -525,6 +533,51 @@ function doneView(dn){
   if(st==='paid') h+=paid.length?paid.map(ecard).join(''):emp('💰','ยังไม่มีรายการที่ได้เงินแล้ว','');
   else if(st==='unpaid') h+=unpaid.length?unpaid.map(ecard).join(''):emp('🎉','ไม่มีรายการค้างรับในเดือนนี้','');
   else h+=sec('⏳ ยังไม่ได้เงิน',unpaid)+sec('💰 ได้เงินแล้ว',paid);
+  return h;
+}
+
+
+// ── ตัวช่วย: วันที่เสร็จ / ค้างกี่วัน / ข้อความทวง / สำรองข้อมูล ──
+const doneDate=e=>e.doneAt||e.date;
+function daysAgo(iso){ const a=new Date(); a.setHours(0,0,0,0); return Math.floor((a-new Date(iso+'T00:00:00'))/86400000); }
+function toast(m){ const d=document.createElement('div'); d.textContent=m; d.style.cssText='position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;font-weight:700;z-index:600'; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
+function chaseText(ev){
+  const b=ev.brand?` (${ev.brand})`:'';
+  const p=fP(ev.price)?` ยอด ${fP(ev.price)}`:'';
+  return `สวัสดีครับ ขออนุญาตสอบถามเรื่องงาน "${ev.title}"${b}${p} ที่ดำเนินการเสร็จเมื่อ ${fS(doneDate(ev))} ไม่ทราบว่าอยู่ในขั้นตอนการโอนเงินแล้วหรือยังครับ ขอบคุณมากครับ 🙏`;
+}
+function copyChase(id){
+  const ev=window.evts.find(e=>e.id===id); if(!ev) return;
+  navigator.clipboard.writeText(chaseText(ev)).then(()=>toast('คัดลอกข้อความทวงแล้ว')).catch(()=>toast('คัดลอกไม่ได้ ลองใหม่อีกครั้ง'));
+}
+function backupData(){
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),tasks:window.tasks,evts:window.evts},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='secretary-backup-'+today()+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+// ── หน้า "วันนี้" ──
+const STG={todo:['✅ เสร็จ → ส่งดราฟ','#111','draft'],draft:['✅ แก้ไขเสร็จ → รอโพส','#d97706','post'],post:['📅 นัดวันโพส → นัดหมาย','#2563eb','sched']};
+function todayView(T,E){
+  const td=today(), lim=plus7(td);
+  const act=T.filter(t=>t.stage==='todo'||t.stage==='draft');
+  const byEnd=(a,b)=>(a.endDate||'').localeCompare(b.endDate||'');
+  const byDate=(a,b)=>(a.date||'').localeCompare(b.date||'');
+  const tOver=act.filter(t=>t.endDate&&t.endDate<td).sort(byEnd);
+  const tToday=act.filter(t=>t.endDate===td);
+  const tSoon=act.filter(t=>t.endDate>td&&t.endDate<=lim).sort(byEnd);
+  const up=E.filter(e=>!e.done);
+  const eOver=up.filter(e=>e.date<td).sort(byDate);
+  const eToday=up.filter(e=>e.date===td);
+  const eSoon=up.filter(e=>e.date>td&&e.date<=lim).sort(byDate);
+  const owed=E.filter(e=>e.done&&!e.paid);
+  const owedSum=owed.reduce((s,e)=>s+(parseFloat(e.price)||0),0);
+  const sec=(title,ts,es)=>(ts.length+es.length)?`<div class="dnh"><b>${title}</b><span>${ts.length+es.length} รายการ</span></div>`+ts.map(t=>tcard(t,...STG[t.stage])).join('')+es.map(ecard).join(''):'';
+  let h='';
+  if(owed.length) h+=`<div style="background:#111;border-radius:18px;padding:18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:11px;color:#888;margin-bottom:4px">ค้างรับทั้งหมด ${owed.length} รายการ</div><div style="font-size:22px;font-weight:800;color:#f59e0b">${owedSum.toLocaleString('th-TH')} <span style="font-size:12px;font-weight:400">฿</span></div></div><button onclick="setDnMonth('unpaid');setTab(4)" style="padding:11px 14px;border:none;border-radius:12px;background:#f59e0b;color:#fff;font-size:13px;font-weight:800;cursor:pointer">ดู / ทวงเงิน</button></div>`;
+  const body=sec('🔴 เลยกำหนด',tOver,eOver)+sec('📌 วันนี้',tToday,eToday)+sec('📆 7 วันข้างหน้า',tSoon,eSoon);
+  h+=body||emp('🎉','วันนี้โล่ง','ไม่มีงานหรือนัดที่ใกล้ถึงกำหนด');
+  h+=`<button class="btn btng" style="margin-top:18px" onclick="backupData()">💾 สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>`;
   return h;
 }
 
@@ -550,10 +603,11 @@ function tcard(t,bl,bc,ns){
         <div class="ctitle">${esc(t.text)}</div>
         <div class="tags">
           <span class="tag" style="background:${PC[t.priority]||'#ccc'}22;color:${PC[t.priority]||'#888'}">${PL[t.priority]||''}</span>
+          ${t.brand?`<span class="tag" style="background:#f5f3ff;color:#6d28d9">🏷️ ${esc(t.brand)}</span>`:''}
           ${fP(t.price)?`<span class="tag" style="background:#f0f0eb;color:#555">💼 ${fP(t.price)}</span>`:''}
           ${hasScript?`<span class="tag" style="background:#eff6ff;color:#2563eb">📄 มีสคริปต์</span>`:''}
         </div>
-        ${(s||e)?`<div class="drow"><span>${s?fS(t.startDate):''} ${s&&e?'→':''} ${e?fS(t.endDate):''}</span>${dl!==null?`<span class="dl" style="color:${dc}">${ov?'เกิน '+Math.abs(dl)+' วัน':dl===0?'วันนี้!':'อีก '+dl+' วัน'}</span>`:''}</div>${s&&e?`<div class="prog"><div class="progf" style="width:${pr}%;background:${ov?'#ef4444':dl<=2?'#f59e0b':'#111'}"></div></div>`:''}`:''}
+        ${(s||e)?`<div class="drow"><span>${s?fS(t.startDate):''} ${s&&e?'→':''} ${e?fS(t.endDate):''}</span>${dl!==null?`<span class="dl" style="color:${dc}">${ov?'เกิน '+Math.abs(dl)+' วัน':dl===0?'วันนี้!':'อีก '+dl+' วัน'}</span>`:''}</div>`:''}
       </div>
     </div>
     ${fbRow}
@@ -567,6 +621,11 @@ function tcard(t,bl,bc,ns){
 function ecard(ev){
   const it=new Date().toDateString()===new Date(ev.date+'T00:00:00').toDateString();
   const d=new Date(ev.date+'T00:00:00');
+  const owed=ev.done&&!ev.paid;
+  const dAgo=owed?daysAgo(doneDate(ev)):0;
+  const oweTag=owed&&dAgo>=0?`<span class="tag" style="background:${dAgo>30?'#fee2e2':dAgo>7?'#fef3c7':'#f0f0eb'};color:${dAgo>30?'#b91c1c':dAgo>7?'#92400e':'#666'}">ค้าง ${dAgo} วัน</span>`:'';
+  const brandTag=ev.brand?`<span class="tag" style="background:#f5f3ff;color:#6d28d9">🏷️ ${esc(ev.brand)}</span>`:'';
+  const chaseBtn=owed?`<button onclick="event.stopPropagation();copyChase('${ev.id}')" style="margin-top:8px;padding:7px 12px;border:none;border-radius:10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:800;cursor:pointer">📋 คัดลอกข้อความทวง</button>`:'';
   return `<div class="evc ${it?'today':''}" onclick="openEditEvt('${ev.id}')">
     <div class="dayb" style="background:${it?'#8b5cf6':'#111'}">
       <div class="dayn">${d.getDate()}</div>
@@ -576,6 +635,8 @@ function ecard(ev){
       <div class="evtitle">${esc(ev.title)}</div>
       <div class="evsub">${ev.time?'🕐 '+ev.time+' น. ':''}${esc(ev.note||'')}</div>
       ${fP(ev.price)?`<span class="tag" style="background:#f0f0eb;color:#555;margin-top:6px;display:inline-flex">💼 ${fP(ev.price)}</span>`:''}
+      ${(brandTag||oweTag)?`<div class="tags" style="margin-top:6px">${brandTag}${oweTag}</div>`:''}
+      ${chaseBtn}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
       ${ev.done?`<span class="tag" style="background:#dcfce7;color:#16a34a">✅</span>`:''}
@@ -614,6 +675,7 @@ function openAddTask(){
   document.getElementById('task-gcal-btn').classList.add('hidden');
   document.getElementById('t-stage-section').classList.add('hidden');
   document.getElementById('t-text').value='';
+  document.getElementById('t-brand').value='';
   document.getElementById('t-price').value='';
   document.getElementById('t-script').value='';
   const td=today();
@@ -633,6 +695,7 @@ function openEditTask(id){
   document.getElementById('task-gcal-btn').classList.remove('hidden');
   document.getElementById('t-stage-section').classList.remove('hidden');
   document.getElementById('t-text').value=t.text||'';
+  document.getElementById('t-brand').value=t.brand||'';
   document.getElementById('t-price').value=t.price||'';
   document.getElementById('t-script').value=t.script||'';
   document.getElementById('t-start').value=t.startDate||today();
@@ -723,6 +786,7 @@ async function saveTask(){
       endDate: document.getElementById('t-end').value||plus7(today()),
       price: document.getElementById('t-price').value||'',
       script: document.getElementById('t-script').value||'',
+      brand: document.getElementById('t-brand').value.trim(),
       photo: finalPhotoUrl||null
     };
     if(!Array.isArray(window.tasks)) window.tasks=[];
@@ -791,7 +855,7 @@ function confirmSched(){
     if(!Array.isArray(window.evts)) window.evts=[];
     window.evts.push({id:Date.now()+'',title:t.text,date:d,
       time:document.getElementById('sched-t').value,
-      note:'📤 โพสงาน',price:t.price||'',done:false,paid:false,
+      note:'📤 โพสงาน',brand:t.brand||'',price:t.price||'',done:false,paid:false,
       _origTask: {...t, stage:'post'}
     });
     window.tasks=window.tasks.filter(x=>x.id!==schedId);
@@ -812,6 +876,7 @@ function openAddEvt(){
   document.getElementById('slip-section').classList.add('hidden');
   clearSlip();
   document.getElementById('e-title').value='';
+  document.getElementById('e-brand').value='';
   document.getElementById('e-date').value=today();
   document.getElementById('e-time').value='';
   document.getElementById('e-note').value='';
@@ -833,6 +898,7 @@ function openEditEvt(id){
   if(ev.slip){ document.getElementById('slip-prev').src=ev.slip; document.getElementById('slip-wrap').classList.remove('hidden'); }
   else clearSlip();
   document.getElementById('e-title').value=ev.title||'';
+  document.getElementById('e-brand').value=ev.brand||'';
   document.getElementById('e-date').value=ev.date||today();
   document.getElementById('e-time').value=ev.time||'';
   document.getElementById('e-note').value=ev.note||'';
@@ -865,7 +931,7 @@ function togEvDone(){
   if(!editEId) return;
   const i=window.evts.findIndex(e=>e.id===editEId);
   if(i>=0){ 
-    window.evts[i]={...window.evts[i],done:!window.evts[i].done}; 
+    const nd=!window.evts[i].done; window.evts[i]={...window.evts[i],done:nd,doneAt:nd?today():null}; 
     refreshEvtTogs(window.evts[i]); 
     document.getElementById('evt-revert-btn').classList.toggle('hidden', window.evts[i].done);
     window.scheduleSave&&window.scheduleSave(); render(); 
@@ -894,7 +960,7 @@ async function saveEvt(){
       finalSlipUrl = await window.uploadToSupabase(slipFile);
     }
 
-    const data={title,date,time:document.getElementById('e-time').value,note:document.getElementById('e-note').value,price:document.getElementById('e-price').value,slip:finalSlipUrl};
+    const data={title,brand:document.getElementById('e-brand').value.trim(),date,time:document.getElementById('e-time').value,note:document.getElementById('e-note').value,price:document.getElementById('e-price').value,slip:finalSlipUrl};
     if(editEId) window.evts=window.evts.map(e=>e.id===editEId?{...e,...data}:e);
     else window.evts.push({id:Date.now()+'',done:false,paid:false,...data});
     
@@ -1000,7 +1066,7 @@ function showConfirm(title, name, onConfirm){
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:24px';
   d.innerHTML=`<div style="background:#fff;border-radius:22px;padding:24px;width:100%;max-width:340px;color:#111">
     <div style="font-size:18px;font-weight:800;margin-bottom:8px">${title}</div>
-    <div style="background:#fff5f5;border:2px solid #fecaca;border-radius:12px;padding:12px;margin-bottom:18px;font-size:14px;color:#b91c1c;line-height:1.6">${name}</div>
+    <div style="background:#fff5f5;border:2px solid #fecaca;border-radius:12px;padding:12px;margin-bottom:18px;font-size:14px;color:#b91c1c;line-height:1.6">${esc(name)}</div>
     <div style="display:flex;gap:10px">
       <button id="conf-cancel" style="flex:1;padding:14px;border:none;border-radius:13px;background:#f0f0eb;color:#555;font-size:14px;font-weight:800;cursor:pointer;font-family:Sarabun,sans-serif">ยกเลิก</button>
       <button id="conf-ok" style="flex:2;padding:14px;border:none;border-radius:13px;background:#ef4444;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:Sarabun,sans-serif">ยืนยัน</button>
