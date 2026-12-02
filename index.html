@@ -160,6 +160,9 @@ textarea.inp{resize:none}
 .phprev{width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block}
 .phwrap{position:relative;margin-bottom:12px}
 .phdel{position:absolute;top:8px;right:8px;width:30px;height:30px;background:rgba(0,0,0,.6);border:none;border-radius:99px;color:#fff;font-size:14px;cursor:pointer}
+.dnh{display:flex;justify-content:space-between;align-items:center;margin:16px 4px 10px;font-size:13px;color:#555}
+.dnh b{font-weight:800}
+.dnh span{font-weight:700;color:#999}
 .card.fb{box-shadow:0 0 0 2px #f59e0b,0 1px 4px rgba(0,0,0,.06)}
 .fbrow{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:13px;background:#f5f5f0;font-size:14px;font-weight:700;color:#666;cursor:pointer}
 .fbrow.on{background:#fffbeb;color:#92400e}
@@ -458,37 +461,71 @@ function render(){
     if(!up.length) h=emp('📅','ยังไม่มีนัดหมาย','กดปุ่ม ＋ ด้านบน');
     up.forEach(ev=>{ h+=ecard(ev); });
   } else {
-    if(dn.length){
-      const totA2=dn.reduce((s,e)=>s+(parseFloat(e.price)||0),0);
-      const totP2=dn.filter(e=>e.paid).reduce((s,e)=>s+(parseFloat(e.price)||0),0);
-      h+=`<div class="statb">${[['มูลค่ารวม',totA2,'#fff'],['ได้รับ',totP2,'#10b981'],['รอรับ',totA2-totP2,(totA2-totP2)>0?'#f59e0b':'#555']].map(([l,v,c],i)=>`<div class="stati"${i?' style="border-left:1px solid #2a2a2a;padding-left:14px"':''}><div class="statl">${l}</div><div class="statv" style="color:${c}">${v.toLocaleString('th-TH')} <span style="font-size:11px;font-weight:400">฿</span></div></div>`).join('')}</div>`;
-
-      const dnFilter = window._dnFilter||'unpaid';
-      const months = [...new Set(dn.filter(e=>e.paid).map(e=>e.date.slice(0,7)))].sort((a,b)=>b.localeCompare(a));
-
-      h+=`<div style="overflow-x:auto;scrollbar-width:none;margin-bottom:12px"><div style="display:flex;gap:6px;white-space:nowrap;padding-bottom:2px">
-        <button onclick="setDnFilter('unpaid')" style="padding:6px 14px;border-radius:99px;font-size:11px;font-weight:800;border:none;cursor:pointer;background:${dnFilter==='unpaid'?'#f59e0b':'#333'};color:${dnFilter==='unpaid'?'#fff':'#888'}">⏳ รอรับ</button>
-        <button onclick="setDnFilter('all')" style="padding:6px 14px;border-radius:99px;font-size:11px;font-weight:800;border:none;cursor:pointer;background:${dnFilter==='all'?'#fff':'#333'};color:${dnFilter==='all'?'#111':'#888'}">ทั้งหมด</button>
-        ${months.map(m=>{
-          const d=new Date(m+'-01T00:00:00');
-          const lbl=d.toLocaleDateString('th-TH',{month:'short',year:'numeric'});
-          return `<button onclick="setDnFilter('${m}')" style="padding:6px 14px;border-radius:99px;font-size:11px;font-weight:800;border:none;cursor:pointer;background:${dnFilter===m?'#10b981':'#333'};color:${dnFilter===m?'#fff':'#888'}">💰 ${lbl}</button>`;
-        }).join('')}
-      </div></div>`;
-
-      let filtered;
-      if(dnFilter==='unpaid') filtered=dn.filter(e=>!e.paid);
-      else if(dnFilter==='all') filtered=dn;
-      else filtered=dn.filter(e=>e.paid&&e.date.startsWith(dnFilter));
-
-      if(!filtered.length) h+=emp('✅',dnFilter==='unpaid'?'ไม่มีรายการรอรับเงิน':'ไม่มีรายการ','');
-      else filtered.forEach(ev=>{ h+=ecard(ev); });
-    } else {
-      h+=emp('🏆','ยังไม่มีงานที่เสร็จ','กด "ทำเสร็จ?" ในนัดหมาย');
-    }
+    h+=doneView(dn);
   }
   document.getElementById('content').innerHTML=h;
   document.getElementById('fab').style.display=curTab>=4?'none':'';
+}
+
+
+// ── หน้า "เสร็จแล้ว": แยกตามเดือน + ได้เงินแล้ว/ยังไม่ได้เงิน ──
+function doneView(dn){
+  if(!dn.length) return emp('🏆','ยังไม่มีงานที่เสร็จ','กด "ทำเสร็จ?" ในนัดหมาย');
+  const sum=a=>a.reduce((t,e)=>t+(parseFloat(e.price)||0),0);
+  const baht=v=>v.toLocaleString('th-TH');
+  const mkey=e=>(e.date||'').slice(0,7);
+  const mlabel=m=>new Date(m+'-01T00:00:00').toLocaleDateString('th-TH',{month:'short',year:'numeric'});
+  const months=[...new Set(dn.map(mkey).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
+  const unpaidAll=dn.filter(e=>!e.paid);
+
+  let sel=window._dnMonth;
+  if(sel==='unpaid'&&!unpaidAll.length) sel=null;
+  if(sel!=='unpaid'&&!months.includes(sel)) sel=months[0];
+  window._dnMonth=sel;
+  const st=window._dnStatus||'all';
+
+  const chip=(label,key,on,amber)=>{
+    const bg=on?(amber?'#f59e0b':'#111'):(amber?'#fef3c7':'#e4e4de');
+    const fg=on?'#fff':(amber?'#92400e':'#666');
+    return `<button onclick="setDnMonth('${key}')" style="padding:8px 14px;border-radius:99px;font-size:12px;font-weight:800;border:none;cursor:pointer;background:${bg};color:${fg};flex-shrink:0">${label}</button>`;
+  };
+  let chips='';
+  if(unpaidAll.length) chips+=chip(`⏳ ค้างรับทั้งหมด ${unpaidAll.length}`,'unpaid',sel==='unpaid',true);
+  months.forEach(m=>{
+    const dot=dn.some(e=>mkey(e)===m&&!e.paid)?' <span style="color:#f59e0b">●</span>':'';
+    chips+=chip(mlabel(m)+dot,m,sel===m,false);
+  });
+  let h=`<div style="overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:0 14px"><div style="display:flex;gap:8px;white-space:nowrap">${chips}</div></div>`;
+
+  const statBox=(items)=>{
+    const tot=sum(items), got=sum(items.filter(e=>e.paid)), wait=tot-got;
+    return `<div class="statb">${[['มูลค่ารวม',tot,'#fff'],['ได้รับแล้ว',got,'#10b981'],['ยังไม่ได้รับ',wait,wait>0?'#f59e0b':'#555']].map(([l,v,c],i)=>`<div class="stati"${i?' style="border-left:1px solid #2a2a2a;padding-left:14px"':''}><div class="statl">${l}</div><div class="statv" style="color:${c}">${baht(v)} <span style="font-size:11px;font-weight:400">฿</span></div></div>`).join('')}</div>`;
+  };
+  const sec=(title,arr)=>arr.length?`<div class="dnh"><b>${title} · ${arr.length} รายการ</b><span>${sum(arr)>0?baht(sum(arr))+' ฿':''}</span></div>`+arr.map(ecard).join(''):'';
+
+  if(sel==='unpaid'){
+    h+=`<div class="statb"><div class="stati"><div class="statl">ยอดค้างรับทั้งหมด (${unpaidAll.length} รายการ)</div><div class="statv" style="color:#f59e0b">${baht(sum(unpaidAll))} <span style="font-size:11px;font-weight:400">฿</span></div></div></div>`;
+    months.forEach(m=>{
+      const arr=unpaidAll.filter(e=>mkey(e)===m);
+      if(arr.length) h+=sec('📅 '+mlabel(m),arr);
+    });
+    return h;
+  }
+
+  const items=dn.filter(e=>mkey(e)===sel);
+  const paid=items.filter(e=>e.paid), unpaid=items.filter(e=>!e.paid);
+  h+=statBox(items);
+
+  const seg=(key,label,n)=>{
+    const on=st===key;
+    return `<button onclick="setDnStatus('${key}')" style="flex:1;padding:10px 4px;border:none;border-radius:11px;font-size:12px;font-weight:800;cursor:pointer;background:${on?'#111':'transparent'};color:${on?'#fff':'#777'}">${label} ${n}</button>`;
+  };
+  h+=`<div style="display:flex;gap:4px;background:#e4e4de;border-radius:14px;padding:4px;margin-bottom:14px">${seg('all','ทั้งหมด',items.length)}${seg('paid','💰 ได้เงินแล้ว',paid.length)}${seg('unpaid','⏳ ยังไม่ได้เงิน',unpaid.length)}</div>`;
+
+  if(st==='paid') h+=paid.length?paid.map(ecard).join(''):emp('💰','ยังไม่มีรายการที่ได้เงินแล้ว','');
+  else if(st==='unpaid') h+=unpaid.length?unpaid.map(ecard).join(''):emp('🎉','ไม่มีรายการค้างรับในเดือนนี้','');
+  else h+=sec('⏳ ยังไม่ได้เงิน',unpaid)+sec('💰 ได้เงินแล้ว',paid);
+  return h;
 }
 
 function emp(i,t,s){ return`<div class="empty"><div class="eico">${i}</div><div class="etitle">${t}</div><div class="esub">${s}</div></div>`; }
@@ -560,7 +597,8 @@ function viewSlip(id){
 }
 
 function setTab(t){ curTab=t; render(); }
-function setDnFilter(f){ window._dnFilter=f; render(); }
+function setDnMonth(m){ window._dnMonth=m; render(); const c=document.getElementById('content'); if(c) c.scrollTop=0; }
+function setDnStatus(v){ window._dnStatus=v; render(); }
 function onFab(){ curTab===3 ? openAddEvt() : openAddTask(); }
 function showOv(id){ document.getElementById(id).classList.remove('hidden'); }
 function closeOv(id,e){ if(!e||e.target===document.getElementById(id)) document.getElementById(id).classList.add('hidden'); }
