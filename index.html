@@ -170,6 +170,8 @@ textarea.inp{resize:none}
 .fbrow.on .fbbox{background:#f59e0b;border-color:#f59e0b}
 .divider{height:1px;background:#f0f0eb;margin:4px 0 14px}
 .hidden{display:none!important}
+#inv{position:fixed;inset:0;z-index:700;background:#fff;color:#111;overflow-y:auto;padding:22px 20px 40px}
+@media print{html,body{height:auto!important;overflow:visible!important}body>*:not(#inv){display:none!important}#inv{position:static!important;overflow:visible!important;padding:0!important}.noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -177,6 +179,7 @@ textarea.inp{resize:none}
   <div id="header">
     <h1>📋 เลขาส่วนตัว</h1>
     <div class="hrow" id="hstats"></div>
+    <select id="plat-filter" onchange="window._plat=this.value;render()" style="margin-top:8px;background:#1a1a1a;color:#aaa;border:none;border-radius:99px;padding:6px 12px;font-size:11px;font-weight:700"><option value="">📺 แพลตฟอร์ม: ทั้งหมด</option><option>YouTube</option><option>Facebook</option><option>TikTok</option><option>Instagram</option><option>อื่น ๆ</option></select>
     <button id="fab" onclick="onFab()">＋</button>
   </div>
   <div id="content"></div>
@@ -194,6 +197,8 @@ textarea.inp{resize:none}
       <label class="lbl">แบรนด์ / ลูกค้า</label>
       <input class="inp" id="t-brand" placeholder="เช่น ชื่อแบรนด์" list="brand-list" autocomplete="off">
       <datalist id="brand-list"></datalist>
+      <label class="lbl">แพลตฟอร์ม</label>
+      <select class="inp" id="t-plat"><option value="">-</option><option>YouTube</option><option>Facebook</option><option>TikTok</option><option>Instagram</option><option>อื่น ๆ</option></select>
       
       <div id="t-stage-section" class="hidden">
         <label class="lbl">สถานะงาน</label>
@@ -259,6 +264,8 @@ textarea.inp{resize:none}
       <input class="inp" id="e-title" placeholder="เช่น ส่งงาน, ประชุม">
       <label class="lbl">แบรนด์ / ลูกค้า</label>
       <input class="inp" id="e-brand" placeholder="เช่น ชื่อแบรนด์" list="brand-list" autocomplete="off">
+      <label class="lbl">แพลตฟอร์ม</label>
+      <select class="inp" id="e-plat"><option value="">-</option><option>YouTube</option><option>Facebook</option><option>TikTok</option><option>Instagram</option><option>อื่น ๆ</option></select>
       <div class="r2">
         <div><label class="lbl">วันที่ *</label><input class="inp" id="e-date" type="date"></div>
         <div><label class="lbl">เวลา</label><input class="inp" id="e-time" type="time"></div>
@@ -272,6 +279,11 @@ textarea.inp{resize:none}
         <button class="tog" id="evt-paid-tog" onclick="togEvPaid()">💳 ได้เงิน?</button>
       </div>
       <div id="slip-section" class="hidden">
+        <div style="background:#f5f5f0;border-radius:14px;padding:14px;margin-bottom:14px">
+          <div id="pay-sum" style="font-size:13px;color:#555;line-height:1.8;margin-bottom:10px"></div>
+          <button type="button" class="btn btng" style="margin-bottom:0" onclick="openPay()">💵 + บันทึกรับเงิน (มัดจำ / งวด)</button>
+          <button type="button" class="btn" style="background:#6d28d9;margin:10px 0 0" onclick="openInvoice()">🧾 ออกใบแจ้งหนี้ / ใบเสร็จ</button>
+        </div>
         <label class="lbl">รูปสลิปการโอนเงิน (ถ้ามี)</label>
         <div style="display:flex;gap:8px;margin-bottom:12px">
           <button type="button" class="photob" style="flex:1;margin-bottom:0" onclick="document.getElementById('fi-slip-cam').click()">📷 ถ่ายสลิป</button>
@@ -322,6 +334,30 @@ textarea.inp{resize:none}
   </div>
 </div>
 
+<div class="dov hidden" id="dov-pay" onclick="closeDov('dov-pay',event)">
+  <div class="dlg" onclick="event.stopPropagation()">
+    <div class="dtitle">💵 บันทึกรับเงิน</div>
+    <div class="dhint" id="pay-hint"></div>
+    <label class="lbl">จำนวนเงินที่ได้รับ (฿)</label>
+    <input class="inp" id="pay-amt" type="number" inputmode="decimal">
+    <label class="lbl">วันที่รับเงิน</label>
+    <input class="inp" id="pay-date" type="date">
+    <div class="btr">
+      <button class="btn btng" onclick="closeDov('dov-pay')">ยกเลิก</button>
+      <button class="btn" style="flex:2" onclick="confirmPay()">✅ บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div id="inv" class="hidden"></div>
+
+<div id="login" class="hidden" style="position:fixed;inset:0;z-index:900;background:#0f0f0f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center">
+  <div style="font-size:54px">📋</div>
+  <div style="font-size:20px;font-weight:800;color:#fff">เลขาส่วนตัว</div>
+  <div style="font-size:13px;color:#888;line-height:1.7">เข้าสู่ระบบด้วย Google เพื่อดูข้อมูลของคุณ</div>
+  <button onclick="doSignIn()" style="padding:14px 22px;border:none;border-radius:13px;background:#fff;color:#111;font-size:15px;font-weight:800;cursor:pointer">เข้าสู่ระบบด้วย Google</button>
+</div>
+
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp }
@@ -343,12 +379,6 @@ window.tasks = []; window.evts = [];
 
 let isSaving = false;
 
-setBadge('loading');
-onSnapshot(doc(db,'users',UID,'data','main'), snap => {
-  if(isSaving) return;
-  if(snap.exists()){ window.tasks=snap.data().tasks||[]; window.evts=snap.data().evts||[]; render(); }
-  setBadge('synced');
-}, () => setBadge('offline'));
 
 window.scheduleSave = function(){
   isSaving = true;
@@ -375,6 +405,39 @@ function setBadge(s){
   if(el){el.style.background=bg;el.style.color=c;el.textContent=l;}
 }
 window.setBadge = setBadge;
+
+// ── เริ่มซิงก์ข้อมูล (มีระบบล็อกอินให้เปิดใช้ได้) ──
+// เปลี่ยนเป็น true หลังตั้งค่า Firebase Authentication + Firestore Rules เสร็จแล้วเท่านั้น
+const REQUIRE_LOGIN = true;
+setBadge('loading');
+function startSync(){
+  onSnapshot(doc(db,'users',UID,'data','main'), snap => {
+    if(isSaving) return;
+    if(snap.exists()){ window.tasks=snap.data().tasks||[]; window.evts=snap.data().evts||[]; render(); }
+    setBadge('synced');
+  }, () => setBadge('offline'));
+}
+if(!REQUIRE_LOGIN){ startSync(); }
+else {
+  const A = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js');
+  const auth = A.getAuth(app);
+  const loginEl = document.getElementById('login');
+  let started = false;
+  window.doSignIn = async () => {
+    const pr = new A.GoogleAuthProvider();
+    try { await A.signInWithPopup(auth, pr); }
+    catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment') A.signInWithRedirect(auth, pr);
+      else alert('เข้าสู่ระบบไม่สำเร็จ: '+(e.code||e.message));
+    }
+  };
+  window.doSignOut = () => A.signOut(auth).then(()=>location.reload());
+  A.onAuthStateChanged(auth, u => {
+    window._user = u;
+    if(u){ loginEl.classList.add('hidden'); if(!started){ started=true; startSync(); } }
+    else loginEl.classList.remove('hidden');
+  });
+}
 </script>
 
 <script>
@@ -416,7 +479,9 @@ const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 
 function render(){
   if(!Array.isArray(window.tasks)) return;
-  const T=window.tasks, E=window.evts||[];
+  const PF=window._plat||'';
+  const T=PF?window.tasks.filter(t=>t.platform===PF):window.tasks;
+  const E=PF?(window.evts||[]).filter(e=>e.platform===PF):(window.evts||[]);
   
   // ฟังก์ชันเรียงลำดับรายการงานตามวันกำหนดส่ง (endDate) จากใกล้ไปไกล
   const sortByDueDate = (a, b) => {
@@ -432,7 +497,7 @@ function render(){
   const dn=E.filter(e=>e.done).sort((a,b)=>new Date(b.date)-new Date(a.date));
   const totA=dn.reduce((s,e)=>s+(parseFloat(e.price)||0),0);
   const totP=dn.filter(e=>e.paid).reduce((s,e)=>s+(parseFloat(e.price)||0),0);
-  const totW=totA-totP;
+  const totW=dn.reduce((s,e)=>s+owedOf(e),0);
   const tdy=today();
   const urgent=[...todos,...drafts].filter(t=>t.endDate&&t.endDate<=tdy).length+up.filter(e=>e.date<=tdy).length;
   const bl=document.getElementById('brand-list');
@@ -477,6 +542,7 @@ function render(){
 function doneView(dn){
   if(!dn.length) return emp('🏆','ยังไม่มีงานที่เสร็จ','กด "ทำเสร็จ?" ในนัดหมาย');
   const sum=a=>a.reduce((t,e)=>t+(parseFloat(e.price)||0),0);
+  const val=a=>a.reduce((t,e)=>t+(e.paid?priceOf(e):owedOf(e)),0);
   const baht=v=>v.toLocaleString('th-TH');
   const mkey=e=>(doneDate(e)||'').slice(0,7);
   const mlabel=m=>new Date(m+'-01T00:00:00').toLocaleDateString('th-TH',{month:'short',year:'numeric'});
@@ -485,7 +551,7 @@ function doneView(dn){
 
   let sel=window._dnMonth;
   if(sel==='unpaid'&&!unpaidAll.length) sel=null;
-  if(sel!=='unpaid'&&!months.includes(sel)) sel=months[0];
+  if(sel!=='unpaid'&&sel!=='chart'&&!months.includes(sel)) sel=months[0];
   window._dnMonth=sel;
   const st=window._dnStatus||'all';
 
@@ -496,6 +562,7 @@ function doneView(dn){
   };
   let chips='';
   if(unpaidAll.length) chips+=chip(`⏳ ค้างรับทั้งหมด ${unpaidAll.length}`,'unpaid',sel==='unpaid',true);
+  chips+=chip('📊 รายได้','chart',sel==='chart',false);
   months.forEach(m=>{
     const dot=dn.some(e=>mkey(e)===m&&!e.paid)?' <span style="color:#f59e0b">●</span>':'';
     chips+=chip(mlabel(m)+dot,m,sel===m,false);
@@ -503,14 +570,15 @@ function doneView(dn){
   let h=`<div style="overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:0 14px"><div style="display:flex;gap:8px;white-space:nowrap">${chips}</div></div>`;
 
   const statBox=(items)=>{
-    const tot=sum(items), got=sum(items.filter(e=>e.paid)), wait=tot-got;
+    const tot=sum(items), got=items.reduce((s,e)=>s+paidOf(e),0), wait=tot-got;
     return `<div class="statb">${[['มูลค่ารวม',tot,'#fff'],['ได้รับแล้ว',got,'#10b981'],['ยังไม่ได้รับ',wait,wait>0?'#f59e0b':'#555']].map(([l,v,c],i)=>`<div class="stati"${i?' style="border-left:1px solid #2a2a2a;padding-left:14px"':''}><div class="statl">${l}</div><div class="statv" style="color:${c}">${baht(v)} <span style="font-size:11px;font-weight:400">฿</span></div></div>`).join('')}</div>`;
   };
-  const sec=(title,arr)=>arr.length?`<div class="dnh"><b>${title} · ${arr.length} รายการ</b><span>${sum(arr)>0?baht(sum(arr))+' ฿':''}</span></div>`+arr.map(ecard).join(''):'';
+  const sec=(title,arr)=>arr.length?`<div class="dnh"><b>${title} · ${arr.length} รายการ</b><span>${val(arr)>0?baht(val(arr))+' ฿':''}</span></div>`+arr.map(ecard).join(''):'';
 
+  if(sel==='chart') return h+incomeChart();
   if(sel==='unpaid'){
-    h+=`<div class="statb"><div class="stati"><div class="statl">ยอดค้างรับทั้งหมด (${unpaidAll.length} รายการ)</div><div class="statv" style="color:#f59e0b">${baht(sum(unpaidAll))} <span style="font-size:11px;font-weight:400">฿</span></div></div></div>`;
-    const byBrand={}; unpaidAll.forEach(e=>{const k=e.brand||'ไม่ระบุแบรนด์'; byBrand[k]=(byBrand[k]||0)+(parseFloat(e.price)||0);});
+    h+=`<div class="statb"><div class="stati"><div class="statl">ยอดค้างรับทั้งหมด (${unpaidAll.length} รายการ)</div><div class="statv" style="color:#f59e0b">${baht(unpaidAll.reduce((t,e)=>t+owedOf(e),0))} <span style="font-size:11px;font-weight:400">฿</span></div></div></div>`;
+    const byBrand={}; unpaidAll.forEach(e=>{const k=e.brand||'ไม่ระบุแบรนด์'; byBrand[k]=(byBrand[k]||0)+owedOf(e);});
     const brandRows=Object.entries(byBrand).sort((a,b)=>b[1]-a[1]);
     h+=`<div class="dnh"><b>🏷️ ค้างรับแยกตามแบรนด์</b></div><div style="background:#fff;border-radius:16px;padding:4px 16px;margin-bottom:6px">${brandRows.map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f0f0eb;font-size:14px"><span style="font-weight:700">${esc(k)}</span><span style="color:#f59e0b;font-weight:800">${baht(v)} ฿</span></div>`).join('')}</div>`;
     months.forEach(m=>{
@@ -543,7 +611,7 @@ function daysAgo(iso){ const a=new Date(); a.setHours(0,0,0,0); return Math.floo
 function toast(m){ const d=document.createElement('div'); d.textContent=m; d.style.cssText='position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;font-weight:700;z-index:600'; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
 function chaseText(ev){
   const b=ev.brand?` (${ev.brand})`:'';
-  const p=fP(ev.price)?` ยอด ${fP(ev.price)}`:'';
+  const rem=owedOf(ev); const p=rem?` ยอดคงเหลือ ${fP(rem)}`:'';
   return `สวัสดีครับ ขออนุญาตสอบถามเรื่องงาน "${ev.title}"${b}${p} ที่ดำเนินการเสร็จเมื่อ ${fS(doneDate(ev))} ไม่ทราบว่าอยู่ในขั้นตอนการโอนเงินแล้วหรือยังครับ ขอบคุณมากครับ 🙏`;
 }
 function copyChase(id){
@@ -571,14 +639,99 @@ function todayView(T,E){
   const eToday=up.filter(e=>e.date===td);
   const eSoon=up.filter(e=>e.date>td&&e.date<=lim).sort(byDate);
   const owed=E.filter(e=>e.done&&!e.paid);
-  const owedSum=owed.reduce((s,e)=>s+(parseFloat(e.price)||0),0);
+  const owedSum=owed.reduce((s,e)=>s+owedOf(e),0);
   const sec=(title,ts,es)=>(ts.length+es.length)?`<div class="dnh"><b>${title}</b><span>${ts.length+es.length} รายการ</span></div>`+ts.map(t=>tcard(t,...STG[t.stage])).join('')+es.map(ecard).join(''):'';
   let h='';
   if(owed.length) h+=`<div style="background:#111;border-radius:18px;padding:18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:11px;color:#888;margin-bottom:4px">ค้างรับทั้งหมด ${owed.length} รายการ</div><div style="font-size:22px;font-weight:800;color:#f59e0b">${owedSum.toLocaleString('th-TH')} <span style="font-size:12px;font-weight:400">฿</span></div></div><button onclick="setDnMonth('unpaid');setTab(4)" style="padding:11px 14px;border:none;border-radius:12px;background:#f59e0b;color:#fff;font-size:13px;font-weight:800;cursor:pointer">ดู / ทวงเงิน</button></div>`;
   const body=sec('🔴 เลยกำหนด',tOver,eOver)+sec('📌 วันนี้',tToday,eToday)+sec('📆 7 วันข้างหน้า',tSoon,eSoon);
   h+=body||emp('🎉','วันนี้โล่ง','ไม่มีงานหรือนัดที่ใกล้ถึงกำหนด');
-  h+=`<button class="btn btng" style="margin-top:18px" onclick="backupData()">💾 สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>`;
+  h+=`<button class="btn btng" style="margin-top:18px" onclick="backupData()">💾 สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>`+(window._user?`<div style="text-align:center;font-size:12px;color:#888;margin:4px 0 10px">เข้าสู่ระบบด้วย <b>${esc(window._user.email||'')}</b></div><button class="btn btng" onclick="doSignOut()">🚪 ออกจากระบบ</button>`:'');
   return h;
+}
+
+// ── เงินที่รับ: มัดจำ/แบ่งจ่าย ──
+const priceOf=e=>parseFloat(e.price)||0;
+const paidOf=e=>e.paid?priceOf(e):(e.payments||[]).reduce((s,p)=>s+(parseFloat(p.amt)||0),0);
+const owedOf=e=>Math.max(priceOf(e)-paidOf(e),0);
+const baht0=v=>v.toLocaleString('th-TH');
+function refreshPay(ev){
+  const box=document.getElementById('pay-sum'); if(!box) return;
+  const list=(ev.payments||[]).map((p,i)=>`<div style="display:flex;justify-content:space-between;align-items:center"><span>• ${fS(p.date)} · ${baht0(parseFloat(p.amt)||0)} ฿</span><button type="button" onclick="delPay(${i})" style="border:none;background:none;color:#ef4444;font-size:15px;cursor:pointer">✕</button></div>`).join('');
+  box.innerHTML=priceOf(ev)?`ราคา <b>${baht0(priceOf(ev))} ฿</b> · รับแล้ว <b style="color:#16a34a">${baht0(paidOf(ev))} ฿</b> · คงเหลือ <b style="color:#d97706">${baht0(owedOf(ev))} ฿</b>${list}`:`ยังไม่ได้ใส่มูลค่างาน${list}`;
+}
+function openPay(){
+  const ev=window.evts.find(e=>e.id===editEId); if(!ev) return;
+  document.getElementById('pay-hint').textContent=ev.title+(priceOf(ev)?` · คงเหลือ ${baht0(owedOf(ev))} ฿`:'');
+  document.getElementById('pay-amt').value=owedOf(ev)||'';
+  document.getElementById('pay-date').value=today();
+  showOv('dov-pay');
+}
+function confirmPay(){
+  const amt=parseFloat(document.getElementById('pay-amt').value), date=document.getElementById('pay-date').value||today();
+  if(!amt||amt<=0){ alert('กรุณาใส่จำนวนเงิน'); return; }
+  const i=window.evts.findIndex(e=>e.id===editEId); if(i<0) return;
+  const e=window.evts[i]; const pays=[...(e.payments||[]),{amt,date}];
+  const full=priceOf(e)>0&&pays.reduce((s,p)=>s+p.amt,0)>=priceOf(e);
+  window.evts[i]={...e,payments:pays,paid:full||e.paid};
+  closeDov('dov-pay'); refreshEvtTogs(window.evts[i]);
+  window.scheduleSave&&window.scheduleSave(); render();
+}
+function delPay(idx){
+  const i=window.evts.findIndex(e=>e.id===editEId); if(i<0) return;
+  const e=window.evts[i]; const pays=(e.payments||[]).filter((_,k)=>k!==idx);
+  const sum=pays.reduce((s,p)=>s+(parseFloat(p.amt)||0),0);
+  window.evts[i]={...e,payments:pays,paid:e.paid&&sum>=priceOf(e)&&priceOf(e)>0};
+  refreshEvtTogs(window.evts[i]);
+  window.scheduleSave&&window.scheduleSave(); render();
+}
+
+// ── กราฟรายได้ 6 เดือน ──
+function incomeChart(){
+  const rows=[];
+  (window.evts||[]).forEach(e=>{ if(e.payments&&e.payments.length) e.payments.forEach(p=>rows.push([p.date||'',parseFloat(p.amt)||0])); else if(e.paid) rows.push([doneDate(e)||'',priceOf(e)]); });
+  const now=new Date(), ms=[];
+  for(let k=5;k>=0;k--){ const d=new Date(now.getFullYear(),now.getMonth()-k,1); ms.push(d.getFullYear()+'-'+pad(d.getMonth()+1)); }
+  const sums=ms.map(m=>rows.filter(r=>r[0].startsWith(m)).reduce((s,r)=>s+r[1],0));
+  const mx=Math.max(...sums,1), yr=String(now.getFullYear());
+  const ytd=rows.filter(r=>r[0].startsWith(yr)).reduce((s,r)=>s+r[1],0);
+  const lbl=m=>new Date(m+'-01T00:00:00').toLocaleDateString('th-TH',{month:'short'});
+  return `<div class="statb"><div class="stati"><div class="statl">ได้รับแล้วปีนี้</div><div class="statv" style="color:#10b981">${baht0(ytd)} ฿</div></div><div class="stati"><div class="statl">เดือนนี้</div><div class="statv">${baht0(sums[5])} ฿</div></div></div>
+  <div style="background:#fff;border-radius:18px;padding:18px 14px 12px"><div style="display:flex;align-items:flex-end;gap:8px;height:160px">${sums.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div style="font-size:10px;color:#777;margin-bottom:4px">${v?(Math.round(v/100)/10)+'k':''}</div><div style="width:100%;max-width:34px;height:${v?Math.max(v/mx*85,3):0}%;background:${i===5?'#10b981':'#111'};border-radius:6px 6px 2px 2px"></div></div>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px">${ms.map(m=>`<div style="flex:1;text-align:center;font-size:10px;color:#999">${lbl(m)}</div>`).join('')}</div></div>
+  <div style="font-size:11px;color:#aaa;text-align:center;margin-top:10px">นับเฉพาะเงินที่ได้รับแล้ว 6 เดือนล่าสุด</div>`;
+}
+
+// ── ใบแจ้งหนี้ / ใบเสร็จ (พิมพ์หรือบันทึกเป็น PDF) ──
+function invProf(){ try{ return JSON.parse(localStorage.getItem('inv-profile')||'{}'); }catch(e){ return {}; } }
+function editInvProfile(){
+  const cur=invProf();
+  const name=prompt('ชื่อผู้ออกเอกสาร (ชื่อ-นามสกุล / ชื่อร้าน)',cur.name||''); if(name===null) return false;
+  const bank=prompt('ข้อมูลรับโอนเงิน เช่น ธนาคาร เลขบัญชี ชื่อบัญชี',cur.bank||''); if(bank===null) return false;
+  try{ localStorage.setItem('inv-profile',JSON.stringify({name,bank})); }catch(e){}
+  return true;
+}
+function openInvoice(){
+  const ev=window.evts.find(e=>e.id===editEId); if(!ev) return;
+  if(!invProf().name && !editInvProfile()) return;
+  const pf=invProf(), price=priceOf(ev), got=paidOf(ev), rem=owedOf(ev), isRc=price>0&&rem===0;
+  const no=(isRc?'RC-':'INV-')+(ev.date||'').replace(/-/g,'')+'-'+String(ev.id).slice(-4);
+  const dt=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+  const row=(a,b,st='')=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;${st}"><span>${a}</span><span>${b}</span></div>`;
+  const pays=(ev.payments||[]).map(p=>row('ชำระเมื่อ '+fS(p.date),baht0(parseFloat(p.amt)||0)+' ฿','color:#666;font-size:13px')).join('');
+  document.getElementById('inv').innerHTML=`<div style="max-width:560px;margin:0 auto;font-size:15px;line-height:1.6">
+    <div class="noprint" style="display:flex;gap:8px;margin-bottom:18px">
+      <button onclick="window.print()" style="flex:2;padding:13px;border:none;border-radius:12px;background:#111;color:#fff;font-weight:800;font-size:14px">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+      <button onclick="if(editInvProfile())openInvoice()" style="flex:1;padding:13px;border:none;border-radius:12px;background:#f0f0eb;color:#555;font-weight:800;font-size:13px">✏️ ข้อมูลผู้ออก</button>
+      <button onclick="document.getElementById('inv').classList.add('hidden')" style="padding:13px 16px;border:none;border-radius:12px;background:#f0f0eb;color:#555;font-weight:800">✕</button>
+    </div>
+    <div style="font-size:24px;font-weight:800;margin-bottom:4px">${isRc?'ใบเสร็จรับเงิน':'ใบแจ้งหนี้'}</div>
+    <div style="color:#777;font-size:13px;margin-bottom:20px">เลขที่ ${no} · วันที่ ${dt}</div>
+    <div style="margin-bottom:16px"><div style="font-size:12px;color:#999">ผู้ออกเอกสาร</div><b>${esc(pf.name||'')}</b></div>
+    <div style="margin-bottom:20px"><div style="font-size:12px;color:#999">ลูกค้า</div><b>${esc(ev.brand||'-')}</b></div>
+    ${row('<b>รายการ</b>','<b>จำนวนเงิน</b>')}${row(esc(ev.title),baht0(price)+' ฿')}${pays}
+    ${row('<b>ชำระแล้ว</b>','<b>'+baht0(got)+' ฿</b>')}${row('<b>ยอดคงเหลือ</b>','<b style="font-size:18px">'+baht0(rem)+' ฿</b>')}
+    ${(!isRc&&pf.bank)?`<div style="margin-top:22px;padding:14px;background:#f5f5f0;border-radius:12px;font-size:14px;white-space:pre-wrap"><div style="font-size:12px;color:#999;margin-bottom:4px">โอนเงินมาที่</div>${esc(pf.bank)}</div>`:''}
+  </div>`;
+  document.getElementById('inv').classList.remove('hidden');
 }
 
 function emp(i,t,s){ return`<div class="empty"><div class="eico">${i}</div><div class="etitle">${t}</div><div class="esub">${s}</div></div>`; }
@@ -604,6 +757,7 @@ function tcard(t,bl,bc,ns){
         <div class="tags">
           <span class="tag" style="background:${PC[t.priority]||'#ccc'}22;color:${PC[t.priority]||'#888'}">${PL[t.priority]||''}</span>
           ${t.brand?`<span class="tag" style="background:#f5f3ff;color:#6d28d9">🏷️ ${esc(t.brand)}</span>`:''}
+          ${t.platform?`<span class="tag" style="background:#ecfeff;color:#0e7490">📺 ${esc(t.platform)}</span>`:''}
           ${fP(t.price)?`<span class="tag" style="background:#f0f0eb;color:#555">💼 ${fP(t.price)}</span>`:''}
           ${hasScript?`<span class="tag" style="background:#eff6ff;color:#2563eb">📄 มีสคริปต์</span>`:''}
         </div>
@@ -624,7 +778,8 @@ function ecard(ev){
   const owed=ev.done&&!ev.paid;
   const dAgo=owed?daysAgo(doneDate(ev)):0;
   const oweTag=owed&&dAgo>=0?`<span class="tag" style="background:${dAgo>30?'#fee2e2':dAgo>7?'#fef3c7':'#f0f0eb'};color:${dAgo>30?'#b91c1c':dAgo>7?'#92400e':'#666'}">ค้าง ${dAgo} วัน</span>`:'';
-  const brandTag=ev.brand?`<span class="tag" style="background:#f5f3ff;color:#6d28d9">🏷️ ${esc(ev.brand)}</span>`:'';
+  const brandTag=(ev.brand?`<span class="tag" style="background:#f5f3ff;color:#6d28d9">🏷️ ${esc(ev.brand)}</span>`:'')+(ev.platform?`<span class="tag" style="background:#ecfeff;color:#0e7490">📺 ${esc(ev.platform)}</span>`:'');
+  const partTag=owed&&paidOf(ev)>0?`<span class="tag" style="background:#dcfce7;color:#166534">รับแล้ว ${paidOf(ev).toLocaleString('th-TH')} ฿</span>`:'';
   const chaseBtn=owed?`<button onclick="event.stopPropagation();copyChase('${ev.id}')" style="margin-top:8px;padding:7px 12px;border:none;border-radius:10px;background:#fff7ed;color:#c2410c;font-size:12px;font-weight:800;cursor:pointer">📋 คัดลอกข้อความทวง</button>`:'';
   return `<div class="evc ${it?'today':''}" onclick="openEditEvt('${ev.id}')">
     <div class="dayb" style="background:${it?'#8b5cf6':'#111'}">
@@ -635,7 +790,7 @@ function ecard(ev){
       <div class="evtitle">${esc(ev.title)}</div>
       <div class="evsub">${ev.time?'🕐 '+ev.time+' น. ':''}${esc(ev.note||'')}</div>
       ${fP(ev.price)?`<span class="tag" style="background:#f0f0eb;color:#555;margin-top:6px;display:inline-flex">💼 ${fP(ev.price)}</span>`:''}
-      ${(brandTag||oweTag)?`<div class="tags" style="margin-top:6px">${brandTag}${oweTag}</div>`:''}
+      ${(brandTag||oweTag||partTag)?`<div class="tags" style="margin-top:6px">${brandTag}${partTag}${oweTag}</div>`:''}
       ${chaseBtn}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
@@ -676,6 +831,7 @@ function openAddTask(){
   document.getElementById('t-stage-section').classList.add('hidden');
   document.getElementById('t-text').value='';
   document.getElementById('t-brand').value='';
+  document.getElementById('t-plat').value='';
   document.getElementById('t-price').value='';
   document.getElementById('t-script').value='';
   const td=today();
@@ -696,6 +852,7 @@ function openEditTask(id){
   document.getElementById('t-stage-section').classList.remove('hidden');
   document.getElementById('t-text').value=t.text||'';
   document.getElementById('t-brand').value=t.brand||'';
+  document.getElementById('t-plat').value=t.platform||'';
   document.getElementById('t-price').value=t.price||'';
   document.getElementById('t-script').value=t.script||'';
   document.getElementById('t-start').value=t.startDate||today();
@@ -787,6 +944,7 @@ async function saveTask(){
       price: document.getElementById('t-price').value||'',
       script: document.getElementById('t-script').value||'',
       brand: document.getElementById('t-brand').value.trim(),
+      platform: document.getElementById('t-plat').value,
       photo: finalPhotoUrl||null
     };
     if(!Array.isArray(window.tasks)) window.tasks=[];
@@ -855,7 +1013,7 @@ function confirmSched(){
     if(!Array.isArray(window.evts)) window.evts=[];
     window.evts.push({id:Date.now()+'',title:t.text,date:d,
       time:document.getElementById('sched-t').value,
-      note:'📤 โพสงาน',brand:t.brand||'',price:t.price||'',done:false,paid:false,
+      note:'📤 โพสงาน',brand:t.brand||'',platform:t.platform||'',price:t.price||'',done:false,paid:false,
       _origTask: {...t, stage:'post'}
     });
     window.tasks=window.tasks.filter(x=>x.id!==schedId);
@@ -877,6 +1035,7 @@ function openAddEvt(){
   clearSlip();
   document.getElementById('e-title').value='';
   document.getElementById('e-brand').value='';
+  document.getElementById('e-plat').value='';
   document.getElementById('e-date').value=today();
   document.getElementById('e-time').value='';
   document.getElementById('e-note').value='';
@@ -899,6 +1058,7 @@ function openEditEvt(id){
   else clearSlip();
   document.getElementById('e-title').value=ev.title||'';
   document.getElementById('e-brand').value=ev.brand||'';
+  document.getElementById('e-plat').value=ev.platform||'';
   document.getElementById('e-date').value=ev.date||today();
   document.getElementById('e-time').value=ev.time||'';
   document.getElementById('e-note').value=ev.note||'';
@@ -925,6 +1085,7 @@ function refreshEvtTogs(ev){
   const pb=document.getElementById('evt-paid-tog');
   db.style.background=ev.done?'#10b981':'#f0f0eb'; db.style.color=ev.done?'#fff':'#444'; db.textContent=ev.done?'✅ เสร็จแล้ว':'⬜ ทำเสร็จ?';
   pb.style.background=ev.paid?'#3b82f6':'#f0f0eb'; pb.style.color=ev.paid?'#fff':'#444'; pb.textContent=ev.paid?'💰 รับแล้ว':'💳 ได้เงิน?';
+  refreshPay(ev);
 }
 
 function togEvDone(){
@@ -940,7 +1101,12 @@ function togEvDone(){
 function togEvPaid(){
   if(!editEId) return;
   const i=window.evts.findIndex(e=>e.id===editEId);
-  if(i>=0){ window.evts[i]={...window.evts[i],paid:!window.evts[i].paid}; refreshEvtTogs(window.evts[i]); window.scheduleSave&&window.scheduleSave(); render(); }
+  if(i<0) return;
+  const e=window.evts[i]; let pays=e.payments||[];
+  if(!e.paid){ const rem=owedOf(e); if(rem>0) pays=[...pays,{amt:rem,date:today(),auto:true}]; window.evts[i]={...e,paid:true,payments:pays}; }
+  else window.evts[i]={...e,paid:false,payments:pays.filter(p=>!p.auto)};
+  refreshEvtTogs(window.evts[i]);
+  window.scheduleSave&&window.scheduleSave(); render();
 }
 
 async function saveEvt(){
@@ -960,7 +1126,7 @@ async function saveEvt(){
       finalSlipUrl = await window.uploadToSupabase(slipFile);
     }
 
-    const data={title,brand:document.getElementById('e-brand').value.trim(),date,time:document.getElementById('e-time').value,note:document.getElementById('e-note').value,price:document.getElementById('e-price').value,slip:finalSlipUrl};
+    const data={title,brand:document.getElementById('e-brand').value.trim(),platform:document.getElementById('e-plat').value,date,time:document.getElementById('e-time').value,note:document.getElementById('e-note').value,price:document.getElementById('e-price').value,slip:finalSlipUrl};
     if(editEId) window.evts=window.evts.map(e=>e.id===editEId?{...e,...data}:e);
     else window.evts.push({id:Date.now()+'',done:false,paid:false,...data});
     
@@ -993,6 +1159,7 @@ let gcalToken = null;
 function syncTaskToGCal(){
   const t=window.tasks.find(x=>x.id===editTId);
   if(!t) return;
+  if(t.gcal&&!confirm('เพิ่มลงปฏิทินไปแล้ว ต้องการเพิ่มซ้ำอีกครั้งไหม?')) return;
   document.getElementById('gcal-dlg-name').textContent=t.text;
   document.getElementById('gcal-date').value=t.endDate||today();
   document.getElementById('gcal-time').value='';
@@ -1003,6 +1170,7 @@ function syncTaskToGCal(){
 function syncToGCal(){
   const ev=window.evts.find(e=>e.id===editEId);
   if(!ev) return;
+  if(ev.gcal&&!confirm('เพิ่มลงปฏิทินไปแล้ว ต้องการเพิ่มซ้ำอีกครั้งไหม?')) return;
   document.getElementById('gcal-dlg-name').textContent=ev.title;
   document.getElementById('gcal-date').value=ev.date||today();
   document.getElementById('gcal-time').value=ev.time||'';
@@ -1027,6 +1195,7 @@ async function createGCalEventObj(ev, btn){
     const res=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events',{method:'POST',headers:{'Authorization':'Bearer '+gcalToken,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await res.json();
     if(data.id){
+      const gi=(ev.src==='task'?window.tasks:window.evts).find(x=>x.id===ev.id); if(gi){ gi.gcal=true; window.scheduleSave&&window.scheduleSave(); }
       btn.textContent='✅ เพิ่มแล้ว!'; btn.style.background='#10b981';
       setTimeout(()=>{btn.textContent='📅 เพิ่มใน Google Calendar';btn.style.background='#1a73e8';btn.disabled=false;},3000);
     } else throw new Error(data.error?.message||'error');
@@ -1049,7 +1218,7 @@ function confirmGCal(){
     title=ev.title; note=ev.note||'';
   }
   closeDov('dov-gcal');
-  const evObj={title,date,time,note};
+  const evObj={title,date,time,note,src,id:src==='task'?editTId:editEId};
   const btnId=src==='task'?'task-gcal-btn':'gcal-btn';
   const btn=document.getElementById(btnId);
   btn.textContent='⏳ กำลังเพิ่ม...'; btn.disabled=true;
